@@ -95,6 +95,15 @@ gross profit as 30% of revenue and labelled it as an estimate everywhere.
 **Guardrail:** counts as success only if total gross profit and total bottles do not fall, so the
 target cannot be "met" just by selling fewer cheap bottles.
 
+## Tableau dashboard
+
+[![Tableau dashboard](charts/tableau_dashboard.png)](https://public.tableau.com/views/WineSales2026WheretheProfitIs/WineSales2026)
+
+Four views on one page: share of bottles and share of revenue by price band, estimated profit
+per bottle (under 40 vs 40+ ILS), and the top 10 brands. The brand shares use a
+`{FIXED : SUM([Bottles])}` LOD expression, because a Top N filter runs before table
+calculations and would otherwise compute each share out of the top 10 only.
+
 ## Limitations
 
 - One year only: no trend and no seasonality (no monthly breakdown in the export).
