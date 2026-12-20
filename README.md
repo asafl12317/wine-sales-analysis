@@ -2,6 +2,8 @@
 
 **Author:** Asaf Lakunishok · **Tools:** SQL (SQLite) · Python (pandas, matplotlib) · Tableau Public
 
+**[▶ Interactive dashboard on Tableau Public](https://public.tableau.com/views/winesales_17977624191100/WineSales2026)**
+
 A sales-team manager at a wine distributor felt his team was "selling too many cheap bottles".
 I took his 2026 sales export from Qlik, turned that feeling into measurable questions, and
 delivered a management deck with three concrete actions and a way to measure them.
@@ -120,7 +122,7 @@ python scripts/make_charts.py
 python scripts/margin_scenario.py 30 5   # margin %, % of 20-30 bottles that move up
 ```
 
-**Interactive dashboard:** _[Tableau Public link]_
+**Interactive dashboard:** [Wine Sales 2026 on Tableau Public](https://public.tableau.com/views/winesales_17977624191100/WineSales2026)
 
 | | |
 |---|---|
