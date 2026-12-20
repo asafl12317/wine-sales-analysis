@@ -104,6 +104,8 @@ per bottle (under 40 vs 40+ ILS), and the top 10 brands. The brand shares use a
 `{FIXED : SUM([Bottles])}` LOD expression, because a Top N filter runs before table
 calculations and would otherwise compute each share out of the top 10 only.
 
+The workbook itself is in [tableau/wine_sales_2026_dashboard.twbx](tableau/wine_sales_2026_dashboard.twbx).
+
 ## Limitations
 
 - One year only: no trend and no seasonality (no monthly breakdown in the export).
@@ -119,6 +121,7 @@ scripts/    load_to_sqlite.py · run_analysis.py · make_charts.py · margin_sce
 output/     query results (CSV)
 charts/     PNG charts
 tableau/    wine_sales_2026_clean.csv   (product-level data for the dashboard)
+            wine_sales_2026_dashboard.twbx (Tableau workbook - opens in the free Tableau Public)
 ```
 
 ## How to run
