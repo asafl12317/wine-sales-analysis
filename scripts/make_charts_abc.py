@@ -1,7 +1,8 @@
 """Charts for the ABC catalog analysis. Reads only the public files in this repo.
 
 Usage (from the repo folder):  python3 scripts/make_charts_abc.py
-Writes charts/5_pareto.png, 6_best_sellers_by_color.png and 7_upgrade_map.png
+Writes charts/5_pareto.png, 6_best_sellers_by_color.png,
+7_upgrade_map.png and 8_profit_index.png
 """
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 BLUE, GREY, INK, MUTED, GRID = "#257de0", "#c4c8cd", "#191919", "#666666", "#e6e6e6"
-plt.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "font.size": 11, "text.color": INK,
+plt.rcParams.update({"font.family": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 11, "text.color": INK,
                      "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED})
 
 
@@ -100,6 +101,20 @@ def upgrade_map():
     save(fig, "7_upgrade_map.png")
 
 
+def profit_index():
+    d = pd.read_csv(ROOT / "output" / "profit_index.csv")
+    v = dict(zip(d.price_band, d.profit_per_bottle_index))
+    fig, ax = new_chart(f"One step up, to 30-40 ILS, earns {v['30-40'] - 100}% more per bottle",
+                        "Gross profit per bottle by price band, index: 20-30 ILS = 100", height=4.4, left=0.04)
+    ax.bar(d.price_band, d.profit_per_bottle_index, width=0.58,
+           color=[BLUE if b == "30-40" else GREY for b in d.price_band])
+    for x, val in enumerate(d.profit_per_bottle_index):
+        ax.text(x, val + 3, str(val), ha="center", fontsize=12, fontweight="bold" if d.price_band[x] == "30-40" else "normal")
+    ax.set(ylim=(0, d.profit_per_bottle_index.max() * 1.1), yticks=[], xlabel="Net price per bottle, ILS")
+    ax.tick_params(axis="x", labelcolor=INK)
+    save(fig, "8_profit_index.png")
+
+
 def main():
     (ROOT / "charts").mkdir(exist_ok=True)
     d = load_products()
@@ -109,6 +124,7 @@ def main():
     pareto(d)
     best_sellers_by_color(d)
     upgrade_map()
+    profit_index()
 
 
 if __name__ == "__main__":

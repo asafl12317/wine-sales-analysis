@@ -54,7 +54,7 @@ Qlik export → load_to_sqlite.py → SQLite (sales_raw)
             → 01_clean.sql (VIEW sales_clean)
             → 02-05 analysis queries → output/*.csv
             → make_charts.py → charts/*.png
-            → margin_scenario.py → profit estimate + upgrade scenario
+            → margin_scenario.py → first profit estimate (corrected later, see below)
             → Tableau Public dashboard
 ```
 
@@ -78,27 +78,39 @@ brands and group the long tail as "Others" in a single query ([03_brands.sql](sq
 3. **The 30-40 band is almost empty: 4% of bottles despite 43 products.** It is the natural first step up, and nobody is selling it.
 4. **Brand A is 31% of all bottles and 46.5% of the 20-30 band**, but only about 1% of its bottles are at 40 ILS and up.
 5. **Volume is concentrated:** the top 7 brands are 81% of bottles; 25 brands share the other 19%.
-6. **The catalog already holds the upgrade path:** 100 products sit at 30-60 ILS. More products are not needed.
+6. **The catalog already holds the upgrade path:** 100 products sit at 30-60 ILS. (Part 2 refines this: most sweeter wines have no product one step up.)
 
-## Profit (estimate)
+## Profit: first an estimate, then corrected with real costs
 
-The export has no cost data. The manager estimates a ~30% margin in every band, so I modelled
-gross profit as 30% of revenue and labelled it as an estimate everywhere.
+**First version.** The export had no cost data. The manager estimated a ~30% margin in every band, so I modelled
+gross profit as 30% of revenue and labelled it as an estimate.
 
-- Profit per bottle: **6.8 ILS under 40 vs 15.6 ILS at 40+.**
-- Because the margin % is the same across bands, profit grows in shekels only when the customer picks a pricier bottle.
-- **Scenario:** if 5% of the 20-30 bottles are sold one step up, gross profit rises by about **+1.0%** (to 30-40) or **+2.6%** (to 40-50), with no new customers and no new products.
-- Assumption stated in the deck: the customer buys the same number of bottles.
+**Correction (Dec 2026).** A later export included the purchase cost of each product, so I could test that assumption.
+**It was wrong: the margin is not the same in every band.** Profit here is sales minus purchase cost.
+
+![Profit per bottle by price band](charts/8_profit_index.png)
+
+If 5% of the 20-30 ILS bottles move up, gross profit changes by:
+
+| Move to | First estimate | With real costs |
+|---|---:|---:|
+| **30-40 ILS** | +1.0% | **+1.1%** |
+| 40-50 ILS | +2.6% | +0.7% |
+
+- **The main recommendation holds:** one step up, to 30-40 ILS, earns 37% more per bottle.
+- **The 40-50 ILS target does not.** It earns less per bottle than 30-40 ILS, although the price is higher.
+- Both scenarios assume the customer buys the same number of bottles.
+- Profit is shown only as an index (20-30 ILS = 100), to protect the company's margins.
 
 ## Recommendations delivered
 
 | # | Data point | Action |
 |---|---|---|
 | 1 | Brand A = 46.5% of the 20-30 band | Start with Brand A customers: offer them Brand A's pricier lines. The manager described the brand choice as "convenience and quality", which makes it the easiest upgrade. |
-| 2 | 30-40 band = 4% of bottles, 43 products | Focus the sales reps on a ladder: 20-30 → 30-40 → 40-50, one step at a time. |
-| 3 | +7.1 ILS profit per bottle moved to 40-50 | Pay bonuses only on sales above a baseline, not on every premium bottle (otherwise the bonus pays for sales that happen anyway). |
+| 2 | 30-40 band = 4% of bottles, 43 products | Focus the sales reps on one step up: 20-30 → 30-40. (The deck also had a next step to 40-50. I dropped it after the correction above.) |
+| 3 | More profit per bottle one step up | Pay bonuses only on sales above a baseline, not on every premium bottle (otherwise the bonus pays for sales that happen anyway). |
 
-**Metric:** share of bottles at 40 ILS and up, from 14% to ~17%.
+**Metric in the deck:** share of bottles at 40 ILS and up, from 14% to ~17%. After the correction, the share of bottles at 30-40 ILS is the better metric.
 **Guardrail:** counts as success only if total gross profit and total bottles do not fall, so the
 target cannot be "met" just by selling fewer cheap bottles.
 
@@ -106,8 +118,8 @@ target cannot be "met" just by selling fewer cheap bottles.
 
 [![Tableau dashboard](charts/tableau_dashboard.png)](https://public.tableau.com/views/WineSales2026WheretheProfitIs/WineSales2026)
 
-Four views on one page: share of bottles and share of revenue by price band, estimated profit
-per bottle (under 40 vs 40+ ILS), and the top 10 brands. The brand shares use a
+Four views on one page: share of bottles and share of revenue by price band, share of the catalog
+vs share of bottles sold, and the top 10 brands. The brand shares use a
 `{FIXED : SUM([Bottles])}` LOD expression, because a Top N filter runs before table
 calculations and would otherwise compute each share out of the top 10 only.
 
@@ -116,7 +128,7 @@ The workbook itself is in [tableau/wine_sales_2026_dashboard.twbx](tableau/wine_
 ## Limitations
 
 - One year only: no trend and no seasonality (no monthly breakdown in the export).
-- No cost per product: profit is an estimate from the manager's 30% figure.
+- The first export had no cost per product. The corrected profit figures use a later export that is not public.
 - No customer or sales-rep columns: results are at product level only.
 
 ## Part 2: ABC analysis and upgrade map
@@ -195,13 +207,21 @@ sold, has real volume, and earns more per bottle ([12_upgrade_map.sql](sql/12_up
 - **75% of the 20-30 ILS bottles have a step up.**
 - **The other 25% do not.** All of them are semi-dry, semi-sweet or sweet types, so there is nothing to offer those customers at 30-40 ILS today.
 
+### 4. Why does 40-50 ILS sell twice as much as 30-40 ILS?
+
+It looks like customers skip a step, but the data says something else ([13_band_concentration.sql](sql/13_band_concentration.sql)):
+
+- **Three products bring 52% of the 40-50 ILS bottles.** Without the top three products of each band, 40-50 ILS is 4.2% of all bottles and 30-40 ILS is 2.6%, so the gap shrinks from 4.3 points to 1.6.
+- **The mix is different.** 62% of the 40-50 ILS bottles are white. At 30-40 ILS 69% are red and only 22% are white, although white is the best-selling color in the catalog.
+
+So the 30-40 ILS band may be missing a strong white wine, and one of the three pilot products is a dry white.
+
 ### Limitations of Part 2
 
 - If the name gives no sweetness, the wine is counted as dry in the map. Such a wine is never recommended unless its sweetness was checked separately.
 - The map uses a later, customer-level export of 2026 sales, which is not public. The SQL is here for reading, and its result is in [output/upgrade_map.csv](output/upgrade_map.csv).
-- One year of data. The analysis does not explain why 40-50 ILS sells more bottles than 30-40 ILS.
+- One year of data.
 - The pilot result is not part of this project.
-- Part 1 assumes the same ~30% margin in every price band. I am still checking that assumption with the manager, so Part 2 does not publish any profit figure.
 
 ## Repository
 
@@ -211,6 +231,7 @@ data/       sales_2026_anonymized.csv   (input)
 sql/        01_clean.sql ... 05_brand_a_by_band.sql          (Part 1)
             06_abc_class.sql ... 11_color_same_price.sql     (Part 2)
             12_upgrade_map.sql                               (Part 2, for reading only)
+            13_band_concentration.sql                        (Part 2)
 scripts/    load_to_sqlite.py · run_analysis.py · make_charts.py · margin_scenario.py      (Part 1)
             run_abc.py · make_charts_abc.py · extract_features_demo.py                     (Part 2)
 output/     query results (CSV)
@@ -229,7 +250,7 @@ pip install -r requirements.txt
 python scripts/load_to_sqlite.py
 python scripts/run_analysis.py
 python scripts/make_charts.py
-python scripts/margin_scenario.py 30 5   # margin %, % of 20-30 bottles that move up
+python scripts/margin_scenario.py 30 5   # the first estimate: margin %, % of bottles that move up
 
 # Part 2
 python scripts/run_abc.py

@@ -1,4 +1,4 @@
-"""Run the ABC analysis (sql/06 to sql/11) and save each result to output/*.csv.
+"""Run the ABC analysis (sql/06 to sql/11, and sql/13) and save each result to output/*.csv.
 
 Usage: python3 scripts/run_abc.py
 Reads only public files: data/sales_2026_anonymized.csv and data/product_features.csv.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QUERIES = ["07_abc_summary", "08_abc_by_price_band", "09_abc_bottles_vs_revenue",
-           "10_features_a_vs_c", "11_color_same_price"]
+           "10_features_a_vs_c", "11_color_same_price", "13_band_concentration"]
 
 
 def load(con, table, path, columns):
