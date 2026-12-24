@@ -12,6 +12,13 @@ delivered a management deck with three concrete actions and a way to measure the
 > names are replaced (Brand A, P001...), and bottle volumes are multiplied by a constant factor.
 > Prices and every percentage are unchanged.
 
+**This repo has two parts:**
+
+| | Question | Outcome |
+|---|---|---|
+| **Part 1** (below) | Where do the bottles sell, and what does it do to profit? | A management deck with three actions |
+| **[Part 2: ABC analysis and upgrade map](#part-2-abc-analysis-and-upgrade-map)** | Which products matter, and what can we offer one step up? | Three products approved by the manager for a pilot. [▶ Dashboard](https://public.tableau.com/app/profile/asaf.lakunishok/viz/WinecatlogABC2026/WineCatalogABC2026) |
+
 ![Bottles vs revenue by price band](charts/4_bottles_vs_revenue.png)
 
 ---
@@ -112,26 +119,122 @@ The workbook itself is in [tableau/wine_sales_2026_dashboard.twbx](tableau/wine_
 - No cost per product: profit is an estimate from the manager's 30% figure.
 - No customer or sales-rep columns: results are at product level only.
 
+## Part 2: ABC analysis and upgrade map
+
+**[▶ Interactive dashboard on Tableau Public](https://public.tableau.com/app/profile/asaf.lakunishok/viz/WinecatlogABC2026/WineCatalogABC2026)**
+
+Part 1 showed that 58% of the bottles sell at 20-30 ILS and only 4% at 30-40 ILS. The next question from the
+sales floor is practical: *which products matter most, and what exactly should a rep offer one step up?*
+
+**Outcome:** I recommended three products at 30-40 ILS, one for each of the three largest categories: dry white,
+dry red and dry sparkling white. The manager approved all three for a pilot.
+
+| Category | Share of 20-30 ILS bottles | Customers who have not bought this category at 30-40 ILS |
+|---|---:|---:|
+| Dry white | 24.6% | 73% |
+| Dry red | 20.9% | 57% |
+| Dry sparkling white | 18.2% | 96% |
+
+The last column shows how many customers can be approached. It does not prove demand.
+
+### 1. A quarter of the catalog brings 80% of the bottles
+
+![Pareto](charts/5_pareto.png)
+
+| Class | Products | % of products | % of bottles | % of revenue |
+|---|---:|---:|---:|---:|
+| A | 75 | 23.6% | 80.2% | 76.0% |
+| B | 74 | 23.3% | 14.8% | 15.9% |
+| C | 169 | 53.1% | 4.9% | 8.0% |
+
+- **Rule:** a product is A if the cumulative share *before* it is below 80%, B if below 95%, otherwise C. These are the common cut-offs, and I did not tune them.
+- **C is not a delete list.** 31 of the 43 products at 30-40 ILS and 53 of the 56 at 60+ ILS are in C. Cutting C would remove most of the price ladder that the reps need.
+- **Bottles or revenue?** Ranked by revenue, 38 products change class and 34 of them move up. Expensive wines look weak when we only count bottles.
+
+### 2. White and sparkling lead, also at the same price
+
+The export has no column for color or sweetness, so I extracted them from the Hebrew product names with regex.
+
+| | % of A products | % of C products |
+|---|---:|---:|
+| White | 52% | 26% |
+| Red | 31% | 50% |
+| Sparkling (any color) | 16% | 8% |
+
+To check that this is not only a price effect, I compared products inside one price band:
+
+![Best sellers by color](charts/6_best_sellers_by_color.png)
+
+This shows what sells, not why. Reps may simply offer white wine more often.
+
+**How the extraction works** (invented names, see [extract_features_demo.py](scripts/extract_features_demo.py)):
+
+| Product name (translated) | Color | Sweetness | Sparkling | Why |
+|---|---|---|---|---|
+| Demo Winery white dry | white | dry | no | Written in the name |
+| Demo Winery red semi-dry | red | semi-dry | no | "Semi" is checked before "dry" |
+| Demo Winery rosé semi-sweet | rosé | semi-sweet | no | Written in the name |
+| Example Vineyard Chardonnay dry | white | dry | no | Grape with one color |
+| Example Vineyard Cabernet Sauvignon | red | unknown | no | Sweetness is not in the name |
+| Example Vineyard Cabernet Sauvignon rosé dry | rosé | dry | no | A written color wins over the grape |
+| Test Bubbles Prosecco white brut | white | dry | yes | Brut means dry |
+| Test Bubbles rosé sparkling semi-d | rosé | semi-dry | yes | The system cuts long names |
+| Demo Winery red barrel aged dr | red | dry | no | The system cuts long names |
+| Demo Winery house series | unknown | unknown | no | No guessing |
+
+- **Accuracy:** I checked a random sample of 50 names by hand, and all 50 were correct.
+- **Coverage:** color was found for 94% of the products (98% of the bottles), sweetness for 72% (78%).
+
+### 3. The upgrade map
+
+![Upgrade map](charts/7_upgrade_map.png)
+
+For every wine type sold at 20-30 ILS, the map looks for a product of the same type at 30-40 ILS that is still being
+sold, has real volume, and earns more per bottle ([12_upgrade_map.sql](sql/12_upgrade_map.sql)).
+
+- **75% of the 20-30 ILS bottles have a step up.**
+- **The other 25% do not.** All of them are semi-dry, semi-sweet or sweet types, so there is nothing to offer those customers at 30-40 ILS today.
+
+### Limitations of Part 2
+
+- If the name gives no sweetness, the wine is counted as dry in the map. Such a wine is never recommended unless its sweetness was checked separately.
+- The map uses a later, customer-level export of 2026 sales, which is not public. The SQL is here for reading, and its result is in [output/upgrade_map.csv](output/upgrade_map.csv).
+- One year of data. The analysis does not explain why 40-50 ILS sells more bottles than 30-40 ILS.
+- The pilot result is not part of this project.
+- Part 1 assumes the same ~30% margin in every price band. I am still checking that assumption with the manager, so Part 2 does not publish any profit figure.
+
 ## Repository
 
 ```
 data/       sales_2026_anonymized.csv   (input)
-sql/        01_clean.sql ... 05_brand_a_by_band.sql
-scripts/    load_to_sqlite.py · run_analysis.py · make_charts.py · margin_scenario.py
+            product_features.csv        (Part 2: color, sweetness, sparkling per product code)
+sql/        01_clean.sql ... 05_brand_a_by_band.sql          (Part 1)
+            06_abc_class.sql ... 11_color_same_price.sql     (Part 2)
+            12_upgrade_map.sql                               (Part 2, for reading only)
+scripts/    load_to_sqlite.py · run_analysis.py · make_charts.py · margin_scenario.py      (Part 1)
+            run_abc.py · make_charts_abc.py · extract_features_demo.py                     (Part 2)
 output/     query results (CSV)
 charts/     PNG charts
-tableau/    wine_sales_2026_clean.csv   (product-level data for the dashboard)
-            wine_sales_2026_dashboard.twbx (Tableau workbook - opens in the free Tableau Public)
+tableau/    wine_sales_2026_clean.csv   (product-level data for both dashboards)
+            upgrade_map_public.csv      (Part 2 dashboard)
+            wine_sales_2026_dashboard.twbx (Part 1 workbook - opens in the free Tableau Public)
 ```
 
 ## How to run
 
 ```bash
 pip install -r requirements.txt
+
+# Part 1
 python scripts/load_to_sqlite.py
 python scripts/run_analysis.py
 python scripts/make_charts.py
 python scripts/margin_scenario.py 30 5   # margin %, % of 20-30 bottles that move up
+
+# Part 2
+python scripts/run_abc.py
+python scripts/make_charts_abc.py
+python scripts/extract_features_demo.py
 ```
 
 **Interactive dashboard:** [Wine Sales 2026 on Tableau Public](https://public.tableau.com/views/WineSales2026WheretheProfitIs/WineSales2026)

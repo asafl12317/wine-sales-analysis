@@ -1,0 +1,8 @@
+class_bottles,class_revenue,products,move
+A,A,74,same
+A,B,1,down
+B,A,9,up
+B,B,62,same
+B,C,3,down
+C,B,25,up
+C,C,144,same

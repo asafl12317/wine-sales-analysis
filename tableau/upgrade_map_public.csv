@@ -1,0 +1,15 @@
+wine_type,pct_of_20_30_bottles,step_up_exists,pct_customers_without_30_40
+white still dry,24.6,yes,73
+red still dry,20.9,yes,57
+white sparkling dry,18.2,yes,96
+rose still dry,9.4,yes,83
+red still semi-sweet,8.0,no,100
+white sparkling semi-sweet,4.3,no,100
+red still semi-dry,3.5,no,100
+white sparkling semi-dry,2.8,no,100
+white still semi-sweet,2.6,no,100
+white sparkling sweet,1.9,no,100
+rose sparkling semi-dry,1.3,no,100
+rose sparkling dry,1.3,yes,96
+rose still semi-dry,0.6,no,100
+white still semi-dry,0.6,yes,96
